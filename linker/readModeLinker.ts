@@ -116,20 +116,20 @@ export class GlossaryLinker extends MarkdownRenderChild {
 
                                         // TODO: Handle multiple files
                                         // const file = node.files.values().next().value;
-
-                                        matches.push(
-                                            new VirtualMatch(
-                                                id++,
-                                                name,
-                                                this.app,
-                                                nFrom,
-                                                nTo,
-                                                Array.from(node.files),
-                                                node.isAlias,
-                                                !isWordBoundary,
-                                                this.settings
-                                            )
-                                        );
+                                        if (!name.includes('\n'))
+                                            matches.push(
+                                                new VirtualMatch(
+                                                    id++,
+                                                    name,
+                                                    this.app,
+                                                    nFrom,
+                                                    nTo,
+                                                    Array.from(node.files),
+                                                    node.isAlias,
+                                                    !isWordBoundary,
+                                                    this.settings
+                                                )
+                                            );
                                     });
                                 }
                             }

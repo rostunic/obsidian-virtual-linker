@@ -36,10 +36,14 @@ export class VisitedPrefixNode {
     caseIsMatched: boolean;
     startedAtWordBeginning: boolean;
     formattingDelta: number = 0;
-    constructor(node: PrefixNode, caseIsMatched: boolean = true, startedAtWordBeginning: boolean = false) {
+    isInLink: boolean = false;
+    isInLinkDisplayed: boolean = false;
+    constructor(node: PrefixNode, caseIsMatched: boolean = true, startedAtWordBeginning: boolean = false, isInLink = false, isInLinkDisplayed = false) {
         this.node = node;
         this.caseIsMatched = caseIsMatched;
         this.startedAtWordBeginning = startedAtWordBeginning;
+        this.isInLink = isInLink;
+        this.isInLinkDisplayed = isInLinkDisplayed;
     }
 }
 
@@ -63,6 +67,8 @@ export class PrefixTree {
     fetcher: LinkerMetaInfoFetcher;
 
     _currentNodes: VisitedPrefixNode[] = [];
+    _isInLink = false;
+    _isInDisplay = false;
 
     setIndexedFilePaths: Set<string> = new Set();
     mapIndexedFilePathsToUpdateTime: Map<string, number> = new Map();
@@ -90,7 +96,7 @@ export class PrefixTree {
 
         // From the current nodes in the trie, get all nodes that have files
         for (const node of this._currentNodes) {
-            if (node.node.files.size === 0) {
+            if (node.node.files.size === 0 || node.isInLink) {
                 continue;
             }
             const matchNode = new MatchNode();
@@ -401,24 +407,61 @@ export class PrefixTree {
     pushChar(char: string) {
         const newNodes: VisitedPrefixNode[] = [];
         const chars = [char];
-        chars.push(char.toLowerCase());
+        const lowerChar = char.toLowerCase();
+        if (lowerChar !== char)
+            chars.push(lowerChar);
 
         chars.forEach((c) => {
             // char = char.toLowerCase();
             const isBoundary = PrefixTree.checkWordBoundary(c);
             if (this.settings.matchAnyPartsOfWords || isBoundary || this.settings.matchEndOfWords) {
                 // , this.settings.wordBoundaryRegex
-                newNodes.push(new VisitedPrefixNode(this.root, true, isBoundary));
+                const startsLink = c === '[';
+                const rootNode = new VisitedPrefixNode(this.root, true, isBoundary, this._isInLink, this._isInDisplay);
+                if (startsLink) {
+                    rootNode.formattingDelta = 1;
+                }
+                newNodes.push(rootNode);
+
             }
 
             for (const node of this._currentNodes) {
                 const child = node.node.children.get(c);
                 const startedAtBoundary = node.startedAtWordBeginning;
-                if (child) {
-                    const newPrefixNodes = newNodes.map((n) => n.node);
-                    if (!newPrefixNodes.includes(child)) {
-                        const newVisited = new VisitedPrefixNode(child, char == c, startedAtBoundary);
+
+
+                const newPrefixNodes = newNodes.map((n) => n.node);
+
+                if (node.isInLink && c === ')' && !newPrefixNodes.includes(node.node)) {
+                    this._isInLink = false;
+                    this._isInDisplay = false;
+                    const newVisited = new VisitedPrefixNode(node.node, node.caseIsMatched, node.startedAtWordBeginning, false, false);
+                    newVisited.formattingDelta = node.formattingDelta + 1;
+                    newNodes.push(newVisited);
+                }
+                else if (node.isInLink && !node.isInLinkDisplayed && !newPrefixNodes.includes(node.node)) {
+                    const newVisited = new VisitedPrefixNode(node.node, node.caseIsMatched, node.startedAtWordBeginning, true, node.isInLinkDisplayed);
+                    newVisited.formattingDelta = node.formattingDelta + 1;
+                    newNodes.push(newVisited);
+                }
+                else {
+                    if (c === '[' && !newPrefixNodes.includes(node.node)) {
+                        this._isInLink = true;
+                        this._isInDisplay = true;
+                        const newVisited = new VisitedPrefixNode(node.node, node.caseIsMatched, node.startedAtWordBeginning, true, true);
+                        newVisited.formattingDelta = node.formattingDelta + 1;
+                        newNodes.push(newVisited);
+                    }
+                    if (child && !newPrefixNodes.includes(child)) {
+                        const newVisited = new VisitedPrefixNode(child, char == c, startedAtBoundary, node.isInLink, node.isInLinkDisplayed);
                         newVisited.formattingDelta = node.formattingDelta;
+                        newNodes.push(newVisited);
+                    }
+                    else if (c === ']' && !newPrefixNodes.includes(node.node)) {
+                        this._isInLink = true;
+                        this._isInDisplay = false;
+                        const newVisited = new VisitedPrefixNode(node.node, node.caseIsMatched, node.startedAtWordBeginning, true, false);
+                        newVisited.formattingDelta = node.formattingDelta + 1;
                         newNodes.push(newVisited);
                     }
                 }

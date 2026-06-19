@@ -150,7 +150,7 @@ export class VirtualMatch {
         });
     }
 
-    static filterOverlapping(matches: VirtualMatch[], onlyLinkOnce: boolean = true, excludedIntervalTree?: IntervalTree): VirtualMatch[] {
+    static filterOverlapping(matches: VirtualMatch[], onlyLinkOnce: boolean = true, excludedIntervalTree?: IntervalTree<[number, number]>): VirtualMatch[] {
         const matchesToDelete: Map<number, boolean> = new Map();
 
         // Delete additions that overlap
@@ -163,10 +163,23 @@ export class VirtualMatch {
 
             // Check if the addition is inside an excluded block
             if (excludedIntervalTree) {
-                const overlaps = excludedIntervalTree.search([addition.from, addition.to]);
-                if (overlaps.length > 0) {
-                    matchesToDelete.set(addition.id, true);
-                    continue;
+                const overlaps = excludedIntervalTree.search([addition.from, addition.to]) as [number, number][];
+                if (overlaps.length > 0
+                    // && overlaps.some((overlap: [number, number]) => overlap[0] <= addition.from && overlap[1] >= addition.to)
+                ) {
+                    const minOverLap = Math.min(...overlaps.map(overlap => overlap[0]));
+                    const maxOverLap = Math.max(...overlaps.map(overlap => overlap[1]));
+
+                    // Check if is a link
+                    if (addition.from >= minOverLap && addition.to <= maxOverLap
+                    ) {
+                        matchesToDelete.set(addition.id, true);
+                        continue;
+                    }
+                    const linkRegex = /^(?:\[\[[^\]]+\]\]|\[[^\]]+\]\([^)]+\))$/;
+                    if (linkRegex.test(addition.originText)) {
+                        matchesToDelete.set(addition.id, true);
+                    }
                 }
             }
 

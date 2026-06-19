@@ -197,10 +197,13 @@ class AutoLinkerPlugin implements PluginValue {
             // Sort additions by position and files length
             matches = VirtualMatch.sort(matches);
 
+            // may not contain line breaks, otherwise the decoration may not be rendered.
+            matches = matches.filter((match) => !view.state.sliceDoc(match.from, match.to).includes('\n') && !match.originText.includes('\n'));
+
             // We want to exclude some syntax nodes from being decorated,
             // such as code blocks and manually added links
-            const excludedIntervalTree = new IntervalTree();
-            const excludedTypes = ['codeblock', 'code-block', 'inline-code', 'internal-link', 'link', 'url', 'hashtag'];
+            const excludedIntervalTree = new IntervalTree<[number, number]>();
+            const excludedTypes = ['codeblock', 'code-block', 'inline-code', 'internal-link', /*'link',*/ 'url', 'hashtag'];
 
             if (!this.settings.includeHeaders) {
                 excludedTypes.push('header-');

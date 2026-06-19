@@ -33,9 +33,9 @@ export class LinkerFileMetaInfo {
 }
 
 export class LinkerMetaInfoFetcher {
-    includeDirPattern: RegExp;
-    excludeDirPattern: RegExp;
-    includeAllFiles: boolean;
+    includeDirPattern!: RegExp;
+    excludeDirPattern!: RegExp;
+    includeAllFiles!: boolean;
 
     constructor(public app: App, public settings: LinkerPluginSettings) {
         this.refreshSettings();
