@@ -113,6 +113,7 @@ export class GlossaryLinker extends MarkdownRenderChild {
                                         const nFrom = node.start;
                                         const nTo = node.end;
                                         const name = text.slice(nFrom, nTo);
+                                        const newName = node.value;
 
                                         // TODO: Handle multiple files
                                         // const file = node.files.values().next().value;
@@ -121,6 +122,7 @@ export class GlossaryLinker extends MarkdownRenderChild {
                                                 new VirtualMatch(
                                                     id++,
                                                     name,
+                                                    newName,
                                                     this.app,
                                                     nFrom,
                                                     nTo,

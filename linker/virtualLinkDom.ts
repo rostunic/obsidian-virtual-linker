@@ -7,6 +7,7 @@ export class VirtualMatch {
     constructor(
         public id: number,
         public originText: string,
+        public newText: string,
         public app: App,
         public from: number,
         public to: number,
@@ -55,6 +56,7 @@ export class VirtualMatch {
         link.setAttribute('from', this.from.toString());
         link.setAttribute('to', this.to.toString());
         link.setAttribute('origin-text', this.originText);
+        link.setAttribute('new-text', this.newText);
         link.classList.add('internal-link', 'virtual-link-a');
         return link;
     }

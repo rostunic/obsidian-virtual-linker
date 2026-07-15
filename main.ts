@@ -1039,7 +1039,7 @@ export function convertToRealLink(targetElement: HTMLElement, targetFile: TAbstr
     }
 
     // Get the shown text
-    const text = targetElement.getAttribute('origin-text') || '';;
+    const text = targetElement.getAttribute('new-text') || '';
     const activeFile = app.workspace.getActiveFile();
     const activeFilePath = activeFile?.path ?? '';
 

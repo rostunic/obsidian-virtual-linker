@@ -174,6 +174,7 @@ class AutoLinkerPlugin implements PluginValue {
                             const nFrom = node.start;
                             const nTo = node.end;
                             const name = text.slice(nFrom, nTo);
+                            const newName = node.value;
                             const isAlias = node.isAlias;
 
                             const aFrom = from + nFrom;
@@ -182,7 +183,7 @@ class AutoLinkerPlugin implements PluginValue {
                             // console.log("MATCH", name, aFrom, aTo, node.caseIsMatched, node.requiresCaseMatch)
 
                             matches.push(
-                                new VirtualMatch(id++, name, this.app, aFrom, aTo, Array.from(node.files), isAlias, !isWordBoundary, this.settings)
+                                new VirtualMatch(id++, name, newName, this.app, aFrom, aTo, Array.from(node.files), isAlias, !isWordBoundary, this.settings)
                             );
                         }
                     }
