@@ -153,9 +153,11 @@ class AutoLinkerPlugin implements PluginValue {
                 // If we are at a word boundary, get the current fitting files
                 const isWordBoundary = PrefixTree.checkWordBoundary(char); // , this.settings.wordBoundaryRegex
                 if (this.settings.matchAnyPartsOfWords || this.settings.matchBeginningOfWords || isWordBoundary) {
+                    const isInFirstLine = text.slice(1, i).includes('\n') === false;
                     const currentNodes = this.linkerCache.cache.getCurrentMatchNodes(
                         i,
-                        this.settings.excludeLinksToOwnNote ? mappedFile : null
+                        (this.settings.excludeLinksToOwnNote
+                            || (this.settings.excludeLinksToOwnNoteInFirstLine && isInFirstLine)) ? mappedFile : null
                     );
 
                     if (currentNodes.length > 0) {

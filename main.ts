@@ -37,6 +37,7 @@ export interface LinkerPluginSettings {
     tagToExcludeFile: string;
     tagToIncludeFile: string;
     excludeLinksToOwnNote: boolean;
+    excludeLinksToOwnNoteInFirstLine: boolean;
     fixIMEProblem: boolean;
     excludeLinksInCurrentLine: boolean;
     onlyLinkOnce: boolean;
@@ -78,6 +79,7 @@ const DEFAULT_SETTINGS: LinkerPluginSettings = {
     tagToExcludeFile: 'linker-exclude',
     tagToIncludeFile: 'linker-include',
     excludeLinksToOwnNote: true,
+    excludeLinksToOwnNoteInFirstLine: true,
     fixIMEProblem: false,
     excludeLinksInCurrentLine: false,
     onlyLinkOnce: true,
@@ -897,6 +899,16 @@ class LinkerSettingTab extends PluginSettingTab {
                     toggle.setValue(this.plugin.settings.excludeLinksToOwnNote).onChange(async (value) => {
                         // console.log("Exclude links to active file: " + value);
                         await this.plugin.updateSettings({ excludeLinksToOwnNote: value });
+                    })
+                );
+            // Toggle setting to exclude links to the active file in first line of the note
+            new Setting(containerEl)
+                .setName('Exclude self-links to the current note in first line')
+                .setDesc('If toggled, links to the note itself in the first line are excluded from the linker. (This might not work in preview windows.)')
+                .addToggle((toggle) =>
+                    toggle.setValue(this.plugin.settings.excludeLinksToOwnNoteInFirstLine).onChange(async (value) => {
+                        // console.log("Exclude links to active file in first line: " + value);
+                        await this.plugin.updateSettings({ excludeLinksToOwnNoteInFirstLine: value });
                     })
                 );
 
