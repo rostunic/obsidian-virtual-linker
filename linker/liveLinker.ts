@@ -143,7 +143,7 @@ class AutoLinkerPlugin implements PluginValue {
         for (let { from, to } of view.visibleRanges) {
             this.linkerCache.reset();
             const textOriginal = view.state.doc.sliceString(from, to);
-            const { text, toSourceOffset, isInSingleLink, overlapsWithLink } = linkableTextExtractor(textOriginal);
+            const { text, toSourceOffset, isLinkOverlapForbidden, overlapsWithLink } = linkableTextExtractor(textOriginal);
 
             // For every glossary file and its aliases we now search the text for occurrences
             // const additions: { id: number; files: TFile[]; from: number; to: number; widget: WidgetType }[] = [];
@@ -188,7 +188,7 @@ class AutoLinkerPlugin implements PluginValue {
                             const replacedText = textOriginal.slice(aFrom - from, aTo - from);
 
                             // console.log("MATCH", name, aFrom, aTo, node.caseIsMatched, node.requiresCaseMatch)
-                            if (!isInSingleLink(nFrom, nTo)) {
+                            if (!isLinkOverlapForbidden(nFrom, nTo)) {
                                 matches.push(
                                     new VirtualMatch(id++, name, this.app, aFrom, aTo, Array.from(node.files), isAlias, !isWordBoundary, this.settings, overlapsWithLink(nFrom, nTo))
                                 );

@@ -76,10 +76,12 @@ export function linkableTextExtractor(text: string): TransformedText {
             // }
             return sourceOffset.sourcePosition;
         },
-        isInSingleLink(start: number, end: number): boolean {
+        isLinkOverlapForbidden(start: number, end: number): boolean {
             const info1 = sourceOffsets[start];
             const info2 = sourceOffsets[end - 1];
             if (!info1 || !info2) return false;
+            if (info1.linkRange && start !== info1.linkRange.start) return true;
+            if (info2.linkRange && end - 1 !== info2.linkRange.end) return true;
             if (!info1.linkRange || !info2.linkRange) return false;
             return info1.linkRange === info2.linkRange;
         },
@@ -95,6 +97,6 @@ export function linkableTextExtractor(text: string): TransformedText {
 interface TransformedText {
     text: string;
     toSourceOffset(offset: number, isStart: boolean): number;
-    isInSingleLink(start: number, end: number): boolean;
+    isLinkOverlapForbidden(start: number, end: number): boolean;
     overlapsWithLink(start: number, end: number): boolean;
 }
