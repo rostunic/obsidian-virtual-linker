@@ -7,6 +7,7 @@ import IntervalTree from '@flatten-js/interval-tree';
 import { LinkerPluginSettings } from 'main';
 import { ExternalUpdateManager, LinkerCache, PrefixTree } from './linkerCache';
 import { VirtualMatch } from './virtualLinkDom';
+import { linkableTextExtractor } from './linkableTextExtractor';
 
 function isDescendant(parent: HTMLElement, child: HTMLElement, maxDepth: number = 10) {
     let node = child.parentNode;
@@ -41,6 +42,9 @@ export class VirtualLinkWidget extends WidgetType {
     }
     toDOM(view: EditorView): HTMLElement {
         return this.match.getCompleteLinkElement();
+    }
+    eq(other: WidgetType): boolean {
+        return other instanceof VirtualLinkWidget && this.match.from === other.match.from && this.match.to === other.match.to && this.match.files.length === other.match.files.length && this.match.originText === other.match.originText;
     }
 }
 
@@ -109,7 +113,7 @@ class AutoLinkerPlugin implements PluginValue {
         this.lastViewUpdate = update;
     }
 
-    destroy() {}
+    destroy() { }
 
     buildDecorations(view: EditorView, viewIsActive: boolean = true): DecorationSet {
         const builder = new RangeSetBuilder<Decoration>();
@@ -138,7 +142,8 @@ class AutoLinkerPlugin implements PluginValue {
 
         for (let { from, to } of view.visibleRanges) {
             this.linkerCache.reset();
-            const text = view.state.doc.sliceString(from, to);
+            const textOriginal = view.state.doc.sliceString(from, to);
+            const { text, toSourceOffset, isInSingleLink, overlapsWithLink } = linkableTextExtractor(textOriginal);
 
             // For every glossary file and its aliases we now search the text for occurrences
             // const additions: { id: number; files: TFile[]; from: number; to: number; widget: WidgetType }[] = [];
@@ -178,14 +183,16 @@ class AutoLinkerPlugin implements PluginValue {
                             const name = text.slice(nFrom, nTo);
                             const isAlias = node.isAlias;
 
-                            const aFrom = from + nFrom;
-                            const aTo = from + nTo;
+                            const aFrom = from + toSourceOffset(nFrom, true);
+                            const aTo = from + toSourceOffset(nTo, false);
+                            const replacedText = textOriginal.slice(aFrom - from, aTo - from);
 
                             // console.log("MATCH", name, aFrom, aTo, node.caseIsMatched, node.requiresCaseMatch)
-
-                            matches.push(
-                                new VirtualMatch(id++, name, this.app, aFrom, aTo, Array.from(node.files), isAlias, !isWordBoundary, this.settings)
-                            );
+                            if (!isInSingleLink(nFrom, nTo)) {
+                                matches.push(
+                                    new VirtualMatch(id++, name, this.app, aFrom, aTo, Array.from(node.files), isAlias, !isWordBoundary, this.settings, overlapsWithLink(nFrom, nTo))
+                                );
+                            }
                         }
                     }
                 }
@@ -319,6 +326,7 @@ class AutoLinkerPlugin implements PluginValue {
                         Decoration.replace({
                             // widget: addition.widget,
                             widget: new VirtualLinkWidget(addition),
+                            inclusive: addition.overlapsWithLink,
                         })
                     );
                 }

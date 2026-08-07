@@ -13,7 +13,8 @@ export class VirtualMatch {
         public files: TFile[],
         public isAlias: boolean,
         public isSubWord: boolean,
-        public settings: LinkerPluginSettings
+        public settings: LinkerPluginSettings,
+        public overlapsWithLink: boolean = false
     ) { }
 
     /////////////////////////////////////////////////
@@ -162,7 +163,7 @@ export class VirtualMatch {
             }
 
             // Check if the addition is inside an excluded block
-            if (excludedIntervalTree) {
+            if (excludedIntervalTree && !addition.overlapsWithLink) {
                 const overlaps = excludedIntervalTree.search([addition.from, addition.to]);
                 if (overlaps.length > 0) {
                     matchesToDelete.set(addition.id, true);
