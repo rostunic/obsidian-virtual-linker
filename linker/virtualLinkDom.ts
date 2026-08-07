@@ -93,6 +93,13 @@ export class VirtualMatch {
 
             let linkHref = file.path;
             const link = this.getLinkAnchorElement(linkText, linkHref);
+            link.onclick = (event) => {
+                const ctrlKeyPressed = event.ctrlKey || event.metaKey;
+                if (this.settings.clickIconConvertsToRealLink && ctrlKeyPressed) {
+                    event.preventDefault();
+                    convertToRealLink(link, file, this.app, this.settings);
+                }
+            };
             spanReferences.appendChild(link);
 
             if (index == files!.length - 1) {
