@@ -55,12 +55,11 @@ class AutoLinkerPlugin implements PluginValue {
     linkerCache: LinkerCache;
 
     settings: LinkerPluginSettings;
+    virtualMatchCache: Map<string, VirtualMatch[]> = new Map();
 
     private lastCursorPos: number = 0;
     private lastActiveFile: string = '';
     private lastViewUpdate: ViewUpdate | null = null;
-
-    viewUpdateDomToFileMap: Map<HTMLElement, TFile | undefined | null> = new Map();
 
     constructor(view: EditorView, app: App, settings: LinkerPluginSettings, updateManager: ExternalUpdateManager) {
         this.app = app;
@@ -92,11 +91,6 @@ class AutoLinkerPlugin implements PluginValue {
             const domFromUpdate = update.view.dom;
             const domFromWorkspace = activeView?.contentEl;
             updateIsOnActiveView = domFromWorkspace ? isDescendant(domFromWorkspace, domFromUpdate, 3) : false;
-
-            // We store this information to be able to map the view updates to a obsidian file
-            if (updateIsOnActiveView) {
-                this.viewUpdateDomToFileMap.set(domFromUpdate, activeView?.file);
-            }
         }
 
         const cursorPos = update.view.state.selection.main.from;
@@ -143,68 +137,7 @@ class AutoLinkerPlugin implements PluginValue {
         for (let { from, to } of view.visibleRanges) {
             this.linkerCache.reset();
             const textOriginal = view.state.doc.sliceString(from, to);
-            const { text, toSourceOffset, isLinkOverlapForbidden, overlapsWithLink } = linkableTextExtractor(textOriginal);
-
-            // For every glossary file and its aliases we now search the text for occurrences
-            // const additions: { id: number; files: TFile[]; from: number; to: number; widget: WidgetType }[] = [];
-            let matches: VirtualMatch[] = [];
-            let id = 0;
-            // Iterate over every char in the text
-            for (let i = 0; i <= text.length; i) {
-                // Do this to get unicode characters as whole chars and not only half of them
-                const codePoint = text.codePointAt(i)!;
-                const char = i < text.length ? String.fromCodePoint(codePoint) : '\n';
-
-                // If we are at a word boundary, get the current fitting files
-                const isWordBoundary = PrefixTree.checkWordBoundary(char); // , this.settings.wordBoundaryRegex
-                if (this.settings.matchAnyPartsOfWords || this.settings.matchBeginningOfWords || isWordBoundary) {
-                    const isInFirstLine = text.slice(1, i).includes('\n') === false;
-                    const currentNodes = this.linkerCache.cache.getCurrentMatchNodes(
-                        i,
-                        (this.settings.excludeLinksToOwnNote
-                            || (this.settings.excludeLinksToOwnNoteInFirstLine && isInFirstLine)) ? mappedFile : null
-                    );
-
-                    if (currentNodes.length > 0) {
-                        // console.log('NODES', currentNodes);
-                        for (const node of currentNodes) {
-                            // Check if we want to include this note based on the settings
-                            if (!this.settings.matchAnyPartsOfWords) {
-                                if (
-                                    (this.settings.matchBeginningOfWords && !node.startsAtWordBoundary) &&
-                                    (this.settings.matchEndOfWords && !isWordBoundary)
-                                ) {
-                                    continue;
-                                }
-                            }
-
-                            const nFrom = node.start;
-                            const nTo = node.end;
-                            const name = text.slice(nFrom, nTo);
-                            const isAlias = node.isAlias;
-
-                            const aFrom = from + toSourceOffset(nFrom, true);
-                            const aTo = from + toSourceOffset(nTo, false);
-                            const replacedText = textOriginal.slice(aFrom - from, aTo - from);
-
-                            // console.log("MATCH", name, aFrom, aTo, node.caseIsMatched, node.requiresCaseMatch)
-                            if (!isLinkOverlapForbidden(nFrom, nTo)) {
-                                matches.push(
-                                    new VirtualMatch(id++, name, this.app, aFrom, aTo, Array.from(node.files), isAlias, !isWordBoundary, this.settings, overlapsWithLink(nFrom, nTo))
-                                );
-                            }
-                        }
-                    }
-                }
-
-                // Push the char to get the next nodes in the prefix tree
-                this.linkerCache.cache.pushChar(char);
-
-                i += char.length;
-            }
-
-            // Sort additions by position and files length
-            matches = VirtualMatch.sort(matches);
+            let matches: VirtualMatch[] = this.findVirtualLinksCached(mappedFile, from, to, textOriginal);
 
             // We want to exclude some syntax nodes from being decorated,
             // such as code blocks and manually added links
@@ -334,6 +267,81 @@ class AutoLinkerPlugin implements PluginValue {
         }
 
         return builder.finish();
+    }
+
+    private findVirtualLinksCached(mappedFile: TFile, from: number, to: number, textOriginal: string) {
+        const decorationKey = `${mappedFile.path}:${from}:${to}:${textOriginal}`;
+        if (this.virtualMatchCache.has(decorationKey)) {
+            return this.virtualMatchCache.get(decorationKey)!;
+        }
+
+        let matches: VirtualMatch[] = this.findVirtualLinks(textOriginal, mappedFile, from);
+        this.virtualMatchCache.set(decorationKey, matches);
+        return matches;
+    }
+
+    private findVirtualLinks(textOriginal: string, mappedFile: TFile, from: number) {
+        const { text, toSourceOffset, isLinkOverlapForbidden, overlapsWithLink } = linkableTextExtractor(textOriginal);
+
+        // For every glossary file and its aliases we now search the text for occurrences
+        // const additions: { id: number; files: TFile[]; from: number; to: number; widget: WidgetType }[] = [];
+        let matches: VirtualMatch[] = [];
+        let id = 0;
+        // Iterate over every char in the text
+        for (let i = 0; i <= text.length; i) {
+            // Do this to get unicode characters as whole chars and not only half of them
+            const codePoint = text.codePointAt(i)!;
+            const char = i < text.length ? String.fromCodePoint(codePoint) : '\n';
+
+            // If we are at a word boundary, get the current fitting files
+            const isWordBoundary = PrefixTree.checkWordBoundary(char); // , this.settings.wordBoundaryRegex
+            if (this.settings.matchAnyPartsOfWords || this.settings.matchBeginningOfWords || isWordBoundary) {
+                const isInFirstLine = text.slice(1, i).includes('\n') === false;
+                const currentNodes = this.linkerCache.cache.getCurrentMatchNodes(
+                    i,
+                    (this.settings.excludeLinksToOwnNote
+                        || (this.settings.excludeLinksToOwnNoteInFirstLine && isInFirstLine)) ? mappedFile : null
+                );
+
+                if (currentNodes.length > 0) {
+                    // console.log('NODES', currentNodes);
+                    for (const node of currentNodes) {
+                        // Check if we want to include this note based on the settings
+                        if (!this.settings.matchAnyPartsOfWords) {
+                            if ((this.settings.matchBeginningOfWords && !node.startsAtWordBoundary) &&
+                                (this.settings.matchEndOfWords && !isWordBoundary)) {
+                                continue;
+                            }
+                        }
+
+                        const nFrom = node.start;
+                        const nTo = node.end;
+                        const name = text.slice(nFrom, nTo);
+                        const isAlias = node.isAlias;
+
+                        const aFrom = from + toSourceOffset(nFrom, true);
+                        const aTo = from + toSourceOffset(nTo, false);
+                        const replacedText = textOriginal.slice(aFrom - from, aTo - from);
+
+                        // console.log("MATCH", name, aFrom, aTo, node.caseIsMatched, node.requiresCaseMatch)
+                        if (!isLinkOverlapForbidden(nFrom, nTo)) {
+                            matches.push(
+                                new VirtualMatch(id++, name, this.app, aFrom, aTo, Array.from(node.files), isAlias, !isWordBoundary, this.settings, overlapsWithLink(nFrom, nTo))
+                            );
+                        }
+                    }
+                }
+            }
+
+            // Push the char to get the next nodes in the prefix tree
+            this.linkerCache.cache.pushChar(char);
+
+            i += char.length;
+        }
+
+        // Sort additions by position and files length
+        matches = VirtualMatch.sort(matches);
+        return matches;
     }
 }
 
