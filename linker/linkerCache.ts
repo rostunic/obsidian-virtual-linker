@@ -1,14 +1,14 @@
-import { App, getAllTags, parseFrontMatterAliases, TFile, Vault } from 'obsidian';
+import { App, getAllTags, TFile, Vault } from 'obsidian';
 
 import { LinkerPluginSettings } from 'main';
 import { LinkerMetaInfoFetcher } from './linkerInfo';
 
 export class ExternalUpdateManager {
-    registeredCallbacks: Set<Function> = new Set();
+    registeredCallbacks: Set<() => void> = new Set();
 
     constructor() { }
 
-    registerCallback(callback: Function) {
+    registerCallback(callback: () => void) {
         this.registeredCallbacks.add(callback);
     }
 
@@ -26,7 +26,7 @@ export class PrefixNode {
     parent: PrefixNode | undefined;
     children: Map<string, PrefixNode> = new Map();
     files: Set<TFile> = new Set();
-    charValue: string = '';
+    charValue = '';
     value: string = '';
     requiresCaseMatch: boolean = false;
 }
@@ -225,9 +225,9 @@ export class PrefixTree {
         const metadata = this.app.metadataCache.getFileCache(file);
         let aliases: string[] = metadata?.frontmatter?.aliases ?? [];
 
-        let aliasesWithMatchCase: Set<string> = new Set(metadata?.frontmatter?.[this.settings.propertyNameToMatchCase] ?? []);
-        let aliasesWithIgnoreCase: Set<string> = new Set(metadata?.frontmatter?.[this.settings.propertyNameToIgnoreCase] ?? []);
-        let excludedAliases: Set<string> = new Set(metadata?.frontmatter?.[this.settings.propertyNameToExcludeTexts] ?? []);
+        const aliasesWithMatchCase: Set<string> = new Set(metadata?.frontmatter?.[this.settings.propertyNameToMatchCase] ?? []);
+        const aliasesWithIgnoreCase: Set<string> = new Set(metadata?.frontmatter?.[this.settings.propertyNameToIgnoreCase] ?? []);
+        const excludedAliases: Set<string> = new Set(metadata?.frontmatter?.[this.settings.propertyNameToExcludeTexts] ?? []);
 
         // if (aliasesWithMatchCase.size > 0 || aliasesWithIgnoreCase.size > 0) {
         //     console.log("Aliases with match case", aliasesWithMatchCase, file.basename);

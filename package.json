@@ -7,7 +7,8 @@
 		"dev": "node esbuild.config.mjs",
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
 		"version": "node version-bump.mjs && git add manifest.json versions.json",
-		"start:obsidian:win": "powershell Start-Process -FilePath \"$env:LOCALAPPDATA\\Programs\\Obsidian\\Obsidian.exe\" -ArgumentList '--enable-debug-logging', '--remote-debugging-port=9222'"
+		"start:obsidian:win": "powershell Start-Process -FilePath \"$env:LOCALAPPDATA\\Programs\\Obsidian\\Obsidian.exe\" -ArgumentList '--enable-debug-logging', '--remote-debugging-port=9222'",
+		"lint": "eslint **/*.ts"
 	},
 	"keywords": [],
 	"author": "Valentin Schröter",
@@ -15,14 +16,16 @@
 	"devDependencies": {
 		"@codemirror/language": "^6.10.2",
 		"@codemirror/view": "^6.28.1",
-		"@types/node": "^16.11.6",
+		"@flatten-js/interval-tree": "^1.1.3",
+		"@types/node": "^16.18.126",
 		"@typescript-eslint/eslint-plugin": "5.29.0",
 		"@typescript-eslint/parser": "5.29.0",
 		"builtin-modules": "3.3.0",
 		"esbuild": "0.14.47",
+		"eslint": "^8.57.1",
+		"eslint-plugin-obsidianmd": "^0.4.1",
 		"obsidian": "^1.5.7-1",
 		"tslib": "2.4.0",
-		"typescript": "4.7.4",
-		"@flatten-js/interval-tree": "^1.1.3"
+		"typescript": "4.7.4"
 	}
 }
